@@ -1,7 +1,7 @@
 // Camada de dados. Dois motores com a mesma interface:
 //  - Firebase (Auth + Firestore), quando config.js tem a configuração;
 //  - Demonstração em memória, para ver e testar o app sem configurar nada.
-import { FIREBASE, FIREBASE_SDK } from './config.js?v=12';
+import { FIREBASE, FIREBASE_SDK } from './config.js?v=14';
 
 export const modoDemo = !FIREBASE || !FIREBASE.apiKey;
 
@@ -103,7 +103,7 @@ const erroAuth = (err) => ERROS_AUTH[err?.code] || `Não deu para entrar (${err?
 
 /* ---------------- Demonstração ---------------- */
 async function motorDemo() {
-  const { semente, USUARIO_DEMO } = await import('./demo-data.js?v=12');
+  const { semente, USUARIO_DEMO } = await import('./demo-data.js?v=14');
   const dados = new Map(); // caminho da coleção -> Map(id -> doc)
   const ouvintes = new Set();
   const col = (p) => { if (!dados.has(p)) dados.set(p, new Map()); return dados.get(p); };

@@ -13,6 +13,9 @@ export const FIREBASE = {
 
 export const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzt7k9u3bW_1xBARLxwE-3DPxIbfkOuFffnKOAFcFXxOhM0fgybtZ98VnI79CUiNtRATg/exec';
 
+// Versão do app (aparece em Meu perfil) — tools/versao.py atualiza.
+export const VERSAO_APP = '14';
+
 // Versão do SDK do Firebase carregada do CDN oficial (gstatic.com).
 export const FIREBASE_SDK = '13.2.0';
 

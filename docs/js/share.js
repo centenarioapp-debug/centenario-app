@@ -1,6 +1,6 @@
 // Card de imagem para compartilhar no WhatsApp (resultado do jogo e craque).
 // Gerado no próprio celular: não precisa de servidor, então continua de graça.
-import { dataCurta } from './util.js?v=12';
+import { dataCurta } from './util.js?v=14';
 
 const VERDE = '#17703a', VERDE2 = '#0f4f28', VERM = '#c8202f', OURO = '#f2c230';
 const EXTERNO = new Path2D('M8 14 Q100 -8 192 14 L192 122 Q192 198 100 230 Q8 198 8 122Z');
@@ -93,6 +93,64 @@ export async function cardJogo(j, { nomeDe, craque, formato = 'post' } = {}) {
   ctx.fillStyle = VERM; ctx.fillRect(0, H - 24, W / 3, 24);
   ctx.fillStyle = '#fff'; ctx.fillRect(W / 3, H - 24, W / 3, 24);
   ctx.fillStyle = VERDE; ctx.fillRect(2 * W / 3, H - 24, W / 3, 24);
+  return await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.92));
+}
+
+/**
+ * Imagem da escalação (1080x1350) para mandar no grupo ou postar.
+ * titulares: [{x, y (em % do campo), pos, numero, nome}] · reservas: ['10 Paulinho', …]
+ */
+export async function cardEscalacao({ jogo: j, esquema, titulares, reservas = [] }) {
+  await Promise.all([document.fonts.load('600 80px Oswald'), document.fonts.load('700 40px "DM Sans"')]).catch(() => {});
+  const W = 1080, H = 1350;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const ctx = c.getContext('2d');
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, VERDE2); g.addColorStop(1, '#0a3a1d');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+  const ag = await carregarEscudo();
+  if (ag) { const h = 150, w = h * ag.width / ag.height; ctx.drawImage(ag, 60, 34, w, h); } else escudo(ctx, 60, 30, 0.62);
+  texto(ctx, 'ESCALAÇÃO', 250, 112, { tam: 72, alinhar: 'left', max: 600 });
+  const adv = j.mandante !== false ? `x ${j.adversario}` : `${j.adversario} x Centenário`;
+  texto(ctx, `${adv} · ${dataCurta(j.data)} · ${esquema}`.toUpperCase(), 252, 162, { tam: 32, cor: '#cfe6d6', peso: 700, fonte: '"DM Sans"', alinhar: 'left', max: 780 });
+
+  // Campo
+  const fx = 70, fy = 220, fw = W - 140, fh = 880;
+  for (let i = 0; i < 8; i++) { ctx.fillStyle = i % 2 ? '#1f8a45' : '#228f49'; ctx.fillRect(fx, fy + i * fh / 8, fw, fh / 8 + 1); }
+  ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 4;
+  ctx.strokeRect(fx + 14, fy + 14, fw - 28, fh - 28);
+  ctx.beginPath(); ctx.moveTo(fx + 14, fy + fh / 2); ctx.lineTo(fx + fw - 14, fy + fh / 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(fx + fw / 2, fy + fh / 2, 90, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeRect(fx + fw / 2 - 180, fy + 14, 360, 130);
+  ctx.strokeRect(fx + fw / 2 - 180, fy + fh - 144, 360, 130);
+
+  for (const p of titulares) {
+    const x = fx + p.x / 100 * fw, y = fy + p.y / 100 * fh - 14;
+    ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.arc(x + 3, y + 5, 44, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = p.nome ? VERM : 'rgba(255,255,255,.25)'; ctx.beginPath(); ctx.arc(x, y, 44, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.stroke();
+    texto(ctx, String(p.nome ? p.numero : p.pos), x, y + 15, { tam: p.nome ? 42 : 28 });
+    const rot = p.nome || 'vaga';
+    ctx.font = '700 28px "DM Sans", sans-serif';
+    const larg = Math.min(230, ctx.measureText(rot).width + 26);
+    ctx.fillStyle = 'rgba(8,40,20,.82)'; ctx.beginPath(); ctx.roundRect(x - larg / 2, y + 52, larg, 42, 21); ctx.fill();
+    texto(ctx, rot, x, y + 83, { tam: 28, peso: 700, fonte: '"DM Sans"', max: 210 });
+  }
+
+  if (reservas.length) {
+    texto(ctx, 'RESERVAS', W / 2, 1160, { tam: 30, cor: '#9fc3ab' });
+    const linhas = [[]];
+    ctx.font = '700 34px "DM Sans", sans-serif';
+    for (const n of reservas) {
+      const atual = linhas[linhas.length - 1];
+      if (ctx.measureText([...atual, n].join(' · ')).width > W - 140 && atual.length) linhas.push([n]); else atual.push(n);
+    }
+    linhas.slice(0, 2).forEach((l, i) => texto(ctx, l.join(' · '), W / 2, 1206 + i * 46, { tam: 34, peso: 700, fonte: '"DM Sans"', max: W - 100 }));
+  }
+  texto(ctx, 'FAMÍLIA CENTENÁRIO', W / 2, H - 48, { tam: 30, cor: '#e3f1e7' });
+  ctx.fillStyle = VERM; ctx.fillRect(0, H - 20, W / 3, 20);
+  ctx.fillStyle = '#fff'; ctx.fillRect(W / 3, H - 20, W / 3, 20);
+  ctx.fillStyle = VERDE; ctx.fillRect(2 * W / 3, H - 20, W / 3, 20);
   return await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.92));
 }
 

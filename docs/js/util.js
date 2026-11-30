@@ -87,6 +87,8 @@ export const ic = {
   check: (w = 28) => svg('<path d="M5 12l5 5 9-10"/>', w),
   partilhar: (w = 20) => svg('<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>', w),
   lapis: (w = 20) => svg('<path d="M4 20h4L19 9l-4-4L4 16z"/>', w),
+  coracao: (w = 20, cheio = false) => svg(`<path d="M12 20s-7-4.4-9-9a4.8 4.8 0 0 1 9-3 4.8 4.8 0 0 1 9 3c-2 4.6-9 9-9 9z"${cheio ? ' fill="currentColor"' : ''}/>`, w),
+  balao: (w = 20) => svg('<path d="M4 5h16v11H9l-5 4z"/>', w),
   subir: (w = 22) => svg('<path d="M12 16V4M6 10l6-6 6 6"/><path d="M4 20h16"/>', w)
 };
 

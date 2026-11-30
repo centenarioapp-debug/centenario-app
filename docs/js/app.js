@@ -1,11 +1,11 @@
 // Ponto de entrada: login, assinaturas em tempo real, rotas e menu.
-import { iniciar, db, modoDemo } from './store.js?v=12';
-import { S, definirRender, atualizar, ir, souAdmin, proximos } from './state.js?v=12';
-import { e, ic, aviso } from './util.js?v=12';
-import * as M from './views-main.js?v=12';
-import * as G from './views-media.js?v=12';
-import * as T from './views-time.js?v=12';
-import * as A from './views-admin.js?v=12';
+import { iniciar, db, modoDemo } from './store.js?v=14';
+import { S, definirRender, atualizar, ir, souAdmin, proximos } from './state.js?v=14';
+import { e, ic, aviso } from './util.js?v=14';
+import * as M from './views-main.js?v=14';
+import * as G from './views-media.js?v=14';
+import * as T from './views-time.js?v=14';
+import * as A from './views-admin.js?v=14';
 
 const raiz = document.getElementById('app');
 
@@ -16,6 +16,7 @@ const ROTAS = [
   [/^\/jogo\/([\w-]+)$/, (id) => M.detalhe(id), 'jogos'],
   [/^\/craque\/([\w-]+)$/, (id) => M.craque(id), 'jogos'],
   [/^\/ranking$/, () => M.ranking(), 'elenco'],
+  [/^\/temporadas$/, () => M.comparar(), 'jogos'],
   [/^\/galeria$/, () => G.galeria(), 'galeria'],
   [/^\/galeria\/([\w-]+)$/, (id) => G.galeria(id), 'galeria'],
   [/^\/midia\/([\w-]+)$/, (id) => G.visualizador(id), null],
@@ -29,6 +30,7 @@ const ROTAS = [
   [/^\/admin\/resultado\/([\w-]+)$/, (id) => A.formResultado(id), null, true],
   [/^\/admin\/escalacao\/([\w-]+)$/, (id) => A.montarEscalacao(id), null, true],
   [/^\/admin\/convites$/, () => A.convites(), null, true],
+  [/^\/admin\/temporadas$/, () => A.temporadas(), null, true],
   [/^\/admin\/membros$/, () => A.membros(), null, true]
 ];
 
@@ -128,6 +130,7 @@ function assinarTudo() {
   desligar.push(db.watchCol('jogos', { order: ['data', 'asc'] }, (docs) => {
     S.jogos = docs; S.pronto.jogos = true; assinarPresencas(); atualizar();
   }, falha));
+  desligar.push(db.watchCol('temporadas', {}, (docs) => { S.temporadas = docs; atualizar(); }, () => {}));
   desligar.push(db.watchCol('midias', { order: ['criadoEm', 'desc'], limit: 600 }, (docs) => {
     S.midias = docs; S.pronto.midias = true; atualizar();
   }, falha));
@@ -136,7 +139,7 @@ function assinarTudo() {
 function desligarTudo() {
   desligar.forEach((f) => f()); desligar = [];
   presencaAssinada.forEach((f) => f()); presencaAssinada.clear();
-  S.membros = new Map(); S.jogos = []; S.midias = []; S.presenca = new Map();
+  S.membros = new Map(); S.jogos = []; S.midias = []; S.presenca = new Map(); S.temporadas = []; S.temporadaSel = null;
   S.pronto = { membros: false, jogos: false, midias: false };
 }
 

@@ -266,3 +266,15 @@ html,body{background:#0f4f28}
 
 /* Visualizador cobre a tela inteira no iPhone (inclusive a área da barrinha) */
 .vis{bottom:auto;height:100lvh;min-height:100dvh}
+/* v14: 4 números lado a lado no perfil, curtidas e comentários */
+.kpis.k4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.kpis.k4 .kpi{padding:10px 8px}
+.kpis.k4 .kpi b{font-size:clamp(18px,5.6vw,26px)}
+.vis .acoes.quatro{grid-template-columns:repeat(4,minmax(0,1fr))}
+.vis .acoes .btn.curtido{background:rgba(200,32,47,.85);color:#fff}
+.coment{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--bg)}
+.coment:last-child{border-bottom:0}
+.coment p{margin:2px 0 0;font-size:14.5px;overflow-wrap:anywhere;white-space:pre-wrap}
+.coment-form{display:flex;gap:8px;align-items:flex-end}
+.coment-form textarea{flex:1;min-width:0;min-height:46px;max-height:120px;border:1.5px solid var(--line2);border-radius:12px;padding:10px 12px;font:inherit;resize:none}
+.veu[hidden]{display:none}

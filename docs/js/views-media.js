@@ -1,9 +1,9 @@
 // Telas: galeria por jogo, envio com compressão e visualizador.
-import { db } from './store.js?v=12';
-import { S, atualizar, ir, souAdmin, nome, jogo, encerrados, proximos } from './state.js?v=12';
-import { e, ic, dataCurta, titulo, tamanho, plural, aviso } from './util.js?v=12';
-import { miniatura, imagemGrande, videoEmbutido, ehVideoDemo, preparar, enviar, apagarNoDrive, obterArquivo, compartilharArquivo } from './media.js?v=12';
-import { linkWhatsApp } from './share.js?v=12';
+import { db } from './store.js?v=14';
+import { S, atualizar, ir, souAdmin, nome, membro, jogo, encerrados, proximos } from './state.js?v=14';
+import { e, ic, camisa, dataCurta, hora, emQuanto, titulo, tamanho, plural, aviso } from './util.js?v=14';
+import { miniatura, imagemGrande, videoEmbutido, ehVideoDemo, preparar, enviar, apagarNoDrive, obterArquivo, compartilharArquivo } from './media.js?v=14';
+import { linkWhatsApp } from './share.js?v=14';
 
 /* ---------- Envio ---------- */
 const up = { aberto: false, jogoId: '', legenda: '', itens: [], rodando: false };
@@ -146,6 +146,56 @@ export function galeria(jogoId) {
 /* ---------- Visualizador ---------- */
 let confirmarApagar = false;
 
+/* Curtidas e comentários: assinados só enquanto a mídia está aberta.
+   As mudanças entram direto na tela (sem redesenhar), para não reiniciar um vídeo tocando. */
+const social = { id: null, offs: [], curtidas: [], comentarios: [], aberto: false };
+function assinarSocial(id) {
+  if (social.id === id) return;
+  social.offs.forEach((f) => f());
+  Object.assign(social, { id, offs: [], curtidas: [], comentarios: [], aberto: false });
+  social.offs.push(db.watchCol(`midias/${id}/curtidas`, {}, (docs) => { social.curtidas = docs; pintarSocial(); }, () => {}));
+  social.offs.push(db.watchCol(`midias/${id}/comentarios`, {}, (docs) => {
+    social.comentarios = docs.sort((a, b) => (a.criadoEm || 0) - (b.criadoEm || 0)); pintarSocial();
+  }, () => {}));
+}
+addEventListener('hashchange', () => {
+  if (/^#\/midia\//.test(location.hash)) return;
+  social.offs.forEach((f) => f());
+  Object.assign(social, { id: null, offs: [], curtidas: [], comentarios: [], aberto: false });
+});
+
+const curti = () => social.curtidas.some((c) => c.id === S.user?.uid);
+function quemCurtiu() {
+  const ns = social.curtidas.map((c) => (c.id === S.user?.uid ? 'você' : nome(c.id)));
+  if (!ns.length) return 'Seja o primeiro a curtir';
+  if (ns.length <= 2) return `Curtido por ${ns.join(' e ')}`;
+  return `Curtido por ${ns.slice(0, 2).join(', ')} e mais ${ns.length - 2}`;
+}
+function listaComentarios() {
+  if (!social.comentarios.length) return '<p class="mute peq" style="margin:0">Nenhum comentário ainda.</p>';
+  return social.comentarios.map((c) => {
+    const pode = souAdmin() || c.autor === S.user?.uid;
+    return `<div class="coment">${camisa(membro(c.autor))}<div style="flex:1;min-width:0"><b style="font-size:14px">${e(nome(c.autor))}</b> <span class="mute" style="font-size:12px">${emQuanto(c.criadoEm)} · ${hora(c.criadoEm)}</span>
+      <p>${e(c.texto)}</p></div>${pode ? `<button type="button" class="icone-btn" style="background:none;color:var(--mute);width:36px;height:36px" data-apagar-coment="${e(c.id)}" aria-label="Apagar comentário">${ic.lixo(16)}</button>` : ''}</div>`;
+  }).join('');
+}
+function pintarSocial() {
+  const r = document.querySelector('.vis');
+  if (!r || !social.id) return;
+  const b = r.querySelector('[data-curtir]');
+  if (b) { b.classList.toggle('curtido', curti()); b.setAttribute('aria-pressed', curti()); b.innerHTML = `${ic.coracao(20, curti())}<span>${social.curtidas.length || 'Curtir'}</span>`; }
+  const c = r.querySelector('[data-comentar] span'); if (c) c.textContent = social.comentarios.length || 'Comentar';
+  const q = r.querySelector('[data-quem-curtiu]'); if (q) q.textContent = quemCurtiu();
+  const l = r.querySelector('[data-lista-coment]'); if (l) { l.innerHTML = listaComentarios(); ligarApagarComent(l); }
+  const t = r.querySelector('[data-titulo-coment]'); if (t) t.textContent = `Comentários (${social.comentarios.length})`;
+  const veu = r.querySelector('[data-veu-coment]'); if (veu) veu.hidden = !social.aberto;
+}
+function ligarApagarComent(raiz) {
+  raiz.querySelectorAll('[data-apagar-coment]').forEach((b) => (b.onclick = async () => {
+    try { await db.del(`midias/${social.id}/comentarios/${b.dataset.apagarComent}`); } catch { aviso('Não deu para apagar.'); }
+  }));
+}
+
 export function visualizador(id) {
   const m = S.midias.find((x) => x.id === id);
   if (!m) {
@@ -160,25 +210,56 @@ export function visualizador(id) {
     ? (ehVideoDemo(m) ? `<video src="${e(videoEmbutido(m))}" controls playsinline style="max-width:100%;max-height:100%"></video>` : `<iframe src="${e(videoEmbutido(m))}" allow="autoplay; fullscreen" allowfullscreen title="${e(m.legenda || 'Vídeo do time')}"></iframe>`)
     : `<img src="${e(imagemGrande(m))}" alt="${e(m.legenda || 'Foto do time')}">`;
   const voltarPara = m.jogoId ? `#/galeria/${e(m.jogoId)}` : '#/galeria';
+  assinarSocial(m.id);
   return {
+    fixa: true,
     html: `<div class="vis">
       <header style="display:flex;align-items:center;justify-content:space-between;padding:calc(12px + var(--safe-t)) 12px 8px">
         <a class="icone-btn" href="${voltarPara}" aria-label="Voltar para a galeria">${ic.voltar(22)}</a>
-        <span style="font-size:14px;opacity:.85">${i + 1} de ${irmas.length}</span><span style="width:44px"></span></header>
+        <span style="font-size:14px;opacity:.85">${i + 1} de ${irmas.length}</span>
+        ${podeApagar ? `<button class="icone-btn" style="background:rgba(255,255,255,.1);color:#ffb3ba" data-apagar aria-label="Apagar esta mídia">${ic.lixo(20)}</button>` : '<span style="width:44px"></span>'}</header>
       <div class="palco">${palco}
         ${irmas.length > 1 ? `<a class="seta" style="left:8px;display:flex;align-items:center;justify-content:center;text-decoration:none" href="#/midia/${e(ant.id)}" aria-label="Anterior">‹</a><a class="seta" style="right:8px;display:flex;align-items:center;justify-content:center;text-decoration:none" href="#/midia/${e(prox.id)}" aria-label="Próxima">›</a>` : ''}</div>
       <div style="padding:12px 18px 4px"><b style="font-size:16px">${e(m.legenda || (m.tipo === 'video' ? 'Vídeo' : 'Foto'))}</b>
-        <p style="margin:2px 0 0;font-size:13px;opacity:.75">${e(j ? titulo(j) : 'Treinos e resenhas')} · enviada por ${e(nome(m.autor))} · ${tamanho(m.tam || 0)}</p></div>
-      <div class="acoes">
+        <p style="margin:2px 0 0;font-size:13px;opacity:.75">${e(j ? titulo(j) : 'Treinos e resenhas')} · enviada por ${e(nome(m.autor))} · ${tamanho(m.tam || 0)}</p>
+        <p data-quem-curtiu style="margin:4px 0 0;font-size:13px;opacity:.9">${e(quemCurtiu())}</p></div>
+      <div class="acoes quatro">
+        <button class="btn ${curti() ? 'curtido' : ''}" data-curtir aria-pressed="${curti()}">${ic.coracao(20, curti())}<span>${social.curtidas.length || 'Curtir'}</span></button>
+        <button class="btn" data-comentar>${ic.balao()}<span>${social.comentarios.length || 'Comentar'}</span></button>
         <button class="btn" data-pegar="salvar">${ic.baixar()}<span>Salvar</span></button>
         <button class="btn" data-pegar="enviar">${ic.zap()}<span>WhatsApp</span></button>
-        ${podeApagar ? `<button class="btn perigo" data-apagar>${ic.lixo()}Apagar</button>` : `<span></span>`}
       </div>
+      <div class="veu" data-veu-coment ${social.aberto ? '' : 'hidden'}><form class="folha" data-form-coment novalidate aria-label="Comentários" style="color:var(--ink)">
+        <div class="card-topo" style="align-items:center"><h2 data-titulo-coment>Comentários (${social.comentarios.length})</h2><button type="button" class="icone-btn" style="background:var(--bg);color:var(--ink)" data-fechar-coment aria-label="Fechar">×</button></div>
+        <div data-lista-coment>${listaComentarios()}</div>
+        <div class="coment-form"><label class="sr" for="txtComent">Escreva um comentário</label><textarea id="txtComent" data-texto-coment maxlength="300" rows="1" placeholder="Escreva um comentário…"></textarea>
+          <button class="btn" type="submit" style="flex:none">Enviar</button></div>
+      </form></div>
       ${confirmarApagar ? `<div class="veu" data-veu><div class="folha" role="alertdialog" aria-labelledby="tApagar"><h2 id="tApagar" style="color:var(--ink)">Apagar esta mídia?</h2>
         <p class="mute" style="margin:0">Ela some da galeria para todo mundo. O arquivo vai para a lixeira do Drive do time e pode ser recuperado lá por 30 dias.</p>
         <div class="trio"><button class="btn sec" data-nao>Cancelar</button><button class="btn" data-sim>Apagar</button></div></div></div>` : ''}
     </div>`,
     ligar(r) {
+      r.querySelector('[data-curtir]').onclick = async () => {
+        const ref = `midias/${m.id}/curtidas/${S.user.uid}`;
+        try { if (curti()) await db.del(ref); else await db.set(ref, { em: Date.now() }); } catch { aviso('Não deu para curtir. Confira a internet.'); }
+      };
+      const veuC = r.querySelector('[data-veu-coment]');
+      const abrir = (sim) => { social.aberto = sim; veuC.hidden = !sim; if (sim) setTimeout(() => r.querySelector('[data-texto-coment]')?.focus(), 50); };
+      r.querySelector('[data-comentar]').onclick = () => abrir(true);
+      r.querySelector('[data-fechar-coment]').onclick = () => abrir(false);
+      veuC.onclick = (ev) => { if (ev.target === veuC) abrir(false); };
+      ligarApagarComent(veuC);
+      const fc = r.querySelector('[data-form-coment]');
+      fc.onsubmit = async (ev) => {
+        ev.preventDefault();
+        const ta = fc.querySelector('[data-texto-coment]');
+        const texto = ta.value.trim().slice(0, 300);
+        if (!texto) return;
+        ta.value = '';
+        try { await db.add(`midias/${m.id}/comentarios`, { autor: S.user.uid, texto, criadoEm: Date.now() }); }
+        catch { ta.value = texto; aviso('Não deu para comentar. As regras novas do Firestore foram publicadas?'); }
+      };
       r.querySelectorAll('[data-pegar]').forEach((bt) => (bt.onclick = async () => {
         const rot = bt.querySelector('span'); const antes = rot.textContent;
         bt.disabled = true; rot.textContent = 'Preparando…';
@@ -203,6 +284,7 @@ export function visualizador(id) {
       };
       const tecla = (ev) => {
         if (!document.querySelector('.vis')) { removeEventListener('keydown', tecla); return; }
+        if (/TEXTAREA|INPUT/.test(document.activeElement?.tagName || '')) { addEventListener('keydown', tecla, { once: true }); return; }
         if (ev.key === 'ArrowLeft' && irmas.length > 1) ir(`/midia/${ant.id}`);
         if (ev.key === 'ArrowRight' && irmas.length > 1) ir(`/midia/${prox.id}`);
         if (ev.key === 'Escape') location.hash = voltarPara.slice(1);

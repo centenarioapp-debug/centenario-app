@@ -1,6 +1,6 @@
 // Fotos e vídeos: compressão no celular, envio em partes para o Drive (via Apps Script) e endereços para exibir.
-import { APPS_SCRIPT_URL, LIMITES } from './config.js?v=12';
-import { db, modoDemo } from './store.js?v=12';
+import { APPS_SCRIPT_URL, LIMITES } from './config.js?v=14';
+import { db, modoDemo } from './store.js?v=14';
 
 /* ---------- Endereços ---------- */
 const ehDemo = (id) => String(id).startsWith('demo:');

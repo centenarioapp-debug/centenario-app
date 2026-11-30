@@ -1,10 +1,10 @@
 // Telas do técnico e da diretoria: marcar jogo, lançar resultado, montar escalação, convites e elenco.
-import { db } from './store.js?v=12';
-import { S, atualizar, ir, membro, nome, jogo, jogadores, contagem } from './state.js?v=12';
-import { e, ic, camisa, dataCurta, dataLonga, paraInput, titulo, plural, aviso, POSICOES, PAPEIS } from './util.js?v=12';
-import { ESQUEMAS, gramado } from './views-time.js?v=12';
-import { naoEncontrado, abrirCard } from './views-main.js?v=12';
-import { linkWhatsApp } from './share.js?v=12';
+import { db } from './store.js?v=14';
+import { S, atualizar, ir, membro, nome, jogo, jogadores, contagem, temporadaAtiva, temporadaDe, listaTemporadas, campanha } from './state.js?v=14';
+import { e, ic, camisa, dataCurta, dataLonga, paraInput, titulo, plural, aviso, POSICOES, PAPEIS } from './util.js?v=14';
+import { ESQUEMAS, gramado } from './views-time.js?v=14';
+import { naoEncontrado, abrirCard } from './views-main.js?v=14';
+import { linkWhatsApp } from './share.js?v=14';
 
 const voltar = (href, txt) => `<a class="voltar" href="#${href}">${ic.voltar()}${e(txt)}</a>`;
 const TIPOS = ['Amistoso', 'Campeonato', 'Copa do bairro', 'Festival', 'Treino'];
@@ -15,7 +15,9 @@ export function formJogo(id) {
   const j = id ? jogo(id) : null;
   if (id && !j) return naoEncontrado('/jogos', 'Jogos');
   const padrao = new Date(Date.now() + 7 * 864e5); padrao.setHours(15, 0, 0, 0);
-  const v = j || { adversario: '', data: padrao.getTime(), local: 'Campo do Centenário', mapa: '', tipo: 'Amistoso', mandante: true };
+  const v = j || { adversario: '', data: padrao.getTime(), local: 'Campo do Centenário', mapa: '', tipo: 'Amistoso', mandante: true, vagas: null };
+  const tempAtual = j ? temporadaDe(j) : temporadaAtiva();
+  const temps = listaTemporadas().filter((t) => t.status !== 'arquivada' || t.id === tempAtual);
   return {
     fixa: true,
     html: `<div class="tela sem-nav"><header class="topo">${voltar(j ? '/jogo/' + j.id : '/inicio', j ? 'Jogo' : 'Início')}<h1>${j ? 'Editar jogo' : 'Marcar jogo'}</h1></header>
@@ -27,6 +29,11 @@ export function formJogo(id) {
         </div>
         <fieldset class="campo" style="border:0;padding:0;margin:0"><legend style="margin-bottom:4px">Mando</legend>
           <div class="trio"><label class="btn sec" style="font-weight:500"><input type="radio" name="mandante" value="1" ${v.mandante !== false ? 'checked' : ''}> Em casa</label><label class="btn sec" style="font-weight:500"><input type="radio" name="mandante" value="0" ${v.mandante === false ? 'checked' : ''}> Fora</label></div></fieldset>
+        <div class="lado">
+          <label class="campo">Temporada<select name="temporada">${temps.map((t) => `<option value="${e(t.id)}" ${t.id === tempAtual ? 'selected' : ''}>${e(t.id)}${t.status === 'arquivada' ? ' (arquivada)' : ''}</option>`).join('')}</select></label>
+          <label class="campo">Vagas <small>(opcional)</small><input name="vagas" type="number" inputmode="numeric" min="0" max="40" value="${e(v.vagas || '')}" placeholder="sem limite"></label>
+        </div>
+        <p class="mute peq" style="margin:-4px 0 0">Com vagas definidas, quem confirmar depois de lotar entra na lista de espera e sobe sozinho se alguém desistir.</p>
         <label class="campo">Local<input name="local" maxlength="60" value="${e(v.local || '')}"></label>
         <label class="campo">Link do mapa <small>(opcional: cole o link do Google Maps)</small><input name="mapa" type="url" inputmode="url" value="${e(v.mapa || '')}" placeholder="https://maps.app.goo.gl/…"></label>
         <button class="btn bloco" type="submit">${j ? 'Salvar alterações' : 'Marcar jogo'}</button>
@@ -44,7 +51,9 @@ export function formJogo(id) {
         const mapa = String(d.get('mapa') || '').trim();
         if (!adversario || !data) { aviso('Preencha adversário, data e hora.'); return; }
         if (mapa && !/^https:\/\//.test(mapa)) { aviso('O link do mapa precisa começar com https://'); return; }
-        const dados = { adversario: adversario.slice(0, 40), data, tipo: d.get('tipo'), mandante: d.get('mandante') !== '0', local: String(d.get('local') || '').trim().slice(0, 60), mapa };
+        const vagas = parseInt(d.get('vagas'), 10);
+        const dados = { adversario: adversario.slice(0, 40), data, tipo: d.get('tipo'), mandante: d.get('mandante') !== '0', local: String(d.get('local') || '').trim().slice(0, 60), mapa,
+          temporada: String(d.get('temporada') || temporadaAtiva()), vagas: vagas > 0 ? Math.min(40, vagas) : null };
         try {
           if (j) { await db.upd(`jogos/${j.id}`, dados); aviso('Jogo atualizado.'); ir(`/jogo/${j.id}`); }
           else {
@@ -164,11 +173,11 @@ export function montarEscalacao(id) {
   }
   const st = montagens.get(id);
   const c = contagem(j.id);
-  const ordem = { vou: 0, talvez: 1 };
-  const resp = (x) => (c.vou.includes(x) ? 'vou' : c.talvez.includes(x) ? 'talvez' : c.nao.includes(x) ? 'nao' : 'sem');
-  const elenco = jogadores().slice().sort((a, b) => (ordem[resp(a.id)] ?? 2) - (ordem[resp(b.id)] ?? 2) || (a.numero ?? 99) - (b.numero ?? 99));
+  const ordem = { vou: 0, espera: 1, talvez: 2 };
+  const resp = (x) => (c.vou.includes(x) ? 'vou' : c.espera.includes(x) ? 'espera' : c.talvez.includes(x) ? 'talvez' : c.nao.includes(x) ? 'nao' : 'sem');
+  const elenco = jogadores().slice().sort((a, b) => (ordem[resp(a.id)] ?? 3) - (ordem[resp(b.id)] ?? 3) || (a.numero ?? 99) - (b.numero ?? 99));
   const usados = new Set(st.slots.filter(Boolean));
-  const etiqueta = { vou: ['ok', 'vai'], talvez: ['esp', 'talvez'], nao: ['emp', 'não vai'], sem: ['pend', 'sem resposta'] };
+  const etiqueta = { vou: ['ok', 'vai'], espera: ['esp', 'na espera'], talvez: ['esp', 'talvez'], nao: ['emp', 'não vai'], sem: ['pend', 'sem resposta'] };
   const nomesPos = (ESQUEMAS[st.esquema] || ESQUEMAS['4-3-3']).nomes;
   return {
     html: `<div class="tela sem-nav"><header class="topo">${voltar('/jogo/' + j.id, 'Jogo')}<h1>Montar escalação</h1><p class="sub">${e(titulo(j))} · ${dataLonga(j.data)} · ${c.vou.length} confirmados</p></header>
@@ -272,6 +281,65 @@ export function membros() {
         const m = membro(b.dataset.ativo);
         await db.upd(`membros/${m.id}`, { ativo: m.ativo === false });
         aviso(m.ativo === false ? `${m.nome} voltou ao elenco.` : `${m.nome} saiu do app.`);
+      }));
+    }
+  };
+}
+
+/* ---------- Temporadas: criar, deixar ativa, arquivar ---------- */
+export function temporadas() {
+  const ts = listaTemporadas();
+  const prox = String(Math.max(new Date().getFullYear(), ...ts.map((t) => +t.id || 0)) + 1);
+  const linha = (t) => {
+    const cp = campanha(t.id);
+    const n = S.jogos.filter((j) => temporadaDe(j) === t.id).length;
+    return `<div class="card" style="display:flex;flex-direction:column;gap:10px">
+      <div class="card-topo" style="align-items:center"><div><div class="oswald" style="font-size:24px">${e(t.id)}</div>
+        <span class="mute peq">${plural(n, 'jogo', 'jogos')} · ${cp.v}V ${cp.e}E ${cp.d}D</span></div>
+        <span class="pill ${t.status === 'ativa' ? 'ok' : 'pend'}">${t.status === 'ativa' ? 'Ativa' : 'Arquivada'}</span></div>
+      ${t.status === 'ativa'
+        ? '<span class="mute peq">Jogos novos entram aqui.</span>'
+        : `<button class="btn peq verde" data-ativar="${e(t.id)}">Tornar ativa</button>`}</div>`;
+  };
+  return {
+    fixa: true,
+    html: `<div class="tela sem-nav"><header class="topo">${voltar('/temporadas', 'Temporadas')}<h1>Gestão de temporadas</h1>
+      <p class="sub">Só uma fica ativa. Ao ativar outra, a anterior é arquivada: jogos, rankings e craques dela continuam guardados e dá para consultar a qualquer hora.</p></header>
+      <main class="conteudo">
+      <form class="card" data-nova style="display:flex;flex-direction:column;gap:10px" novalidate><h2>Nova temporada</h2>
+        <div class="lado" style="align-items:end"><label class="campo">Ano<input name="ano" type="number" inputmode="numeric" min="2000" max="2100" value="${prox}"></label>
+        <label class="marcar" style="min-height:48px"><input type="checkbox" name="ativar" checked style="width:22px;height:22px;accent-color:var(--verde)"> Já deixar ativa</label></div>
+        <button class="btn bloco" type="submit">${ic.mais(18)} Criar temporada</button></form>
+      ${ts.map(linha).join('')}
+      <p class="mute peq" style="margin:0">Temporada arquivada não aparece ao marcar jogo novo, mas segue no seletor de Jogos, Ranking, Elenco e Perfil.</p>
+      </main></div>`,
+    ligar(r) {
+      const ativar = async (ano) => {
+        const agora = Date.now();
+        for (const t of S.temporadas) if (t.status === 'ativa' && t.id !== ano) await db.upd(`temporadas/${t.id}`, { status: 'arquivada', arquivadaEm: agora });
+        // A temporada que estava ativa só pelo ano (sem cadastro) vira cadastro arquivado.
+        const antiga = temporadaAtiva();
+        if (antiga !== ano && !S.temporadas.some((t) => t.id === antiga)) await db.set(`temporadas/${antiga}`, { nome: `Temporada ${antiga}`, status: 'arquivada', criadoEm: agora, arquivadaEm: agora });
+        const doc = S.temporadas.find((t) => t.id === ano);
+        if (doc) await db.upd(`temporadas/${ano}`, { status: 'ativa' });
+        else await db.set(`temporadas/${ano}`, { nome: `Temporada ${ano}`, status: 'ativa', criadoEm: agora });
+        S.temporadaSel = null;
+      };
+      const f = r.querySelector('[data-nova]');
+      f.onsubmit = async (ev) => {
+        ev.preventDefault();
+        const ano = String(parseInt(f.ano.value, 10) || '');
+        if (!/^\d{4}$/.test(ano)) { aviso('Digite o ano com 4 números.'); return; }
+        if (listaTemporadas().some((t) => t.id === ano && t.cadastrada)) { aviso(`A temporada ${ano} já existe.`); return; }
+        try {
+          if (f.ativar.checked) await ativar(ano);
+          else await db.set(`temporadas/${ano}`, { nome: `Temporada ${ano}`, status: 'arquivada', criadoEm: Date.now() });
+          document.activeElement?.blur();
+          aviso(f.ativar.checked ? `Temporada ${ano} criada e ativa.` : `Temporada ${ano} criada.`); atualizar();
+        } catch { aviso('Não deu para salvar. Publique as regras novas do Firestore.'); }
+      };
+      r.querySelectorAll('[data-ativar]').forEach((b) => (b.onclick = async () => {
+        try { await ativar(b.dataset.ativar); aviso(`Temporada ${b.dataset.ativar} ativa.`); } catch { aviso('Não deu para salvar.'); }
       }));
     }
   };
