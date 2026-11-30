@@ -38,24 +38,26 @@ async function motorFirebase() {
     return F.query(F.collection(fs, p), ...partes);
   };
 
-  U.getRedirectResult(auth).catch(() => {});
+  let erroLogin = null;
+  U.getRedirectResult(auth).catch((err) => { erroLogin = erroAuth(err) + ` (${err.code || 'erro'})`; });
 
   return {
     demo: false,
     onUser: (cb) => U.onAuthStateChanged(auth, (u) => cb(u && { uid: u.uid, nome: u.displayName || '', foto: u.photoURL || '', email: u.email || '' })),
+    // Popup primeiro: o redirecionamento falha quando o app não está no Firebase Hosting
+    // (o navegador bloqueia o retorno do login vindo de outro domínio).
     async entrar() {
       const prov = new U.GoogleAuthProvider();
       prov.setCustomParameters({ prompt: 'select_account' });
-      const instalado = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
       try {
-        if (instalado) return await U.signInWithRedirect(auth, prov);
         await U.signInWithPopup(auth, prov);
       } catch (err) {
-        if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/cancelled-popup-request'].includes(err.code)) {
-          await U.signInWithRedirect(auth, prov);
-        } else if (err.code !== 'auth/popup-closed-by-user') throw err;
+        if (err.code === 'auth/popup-closed-by-user' || err.code === 'auth/cancelled-popup-request') throw new Error('Login com Google cancelado.');
+        if (err.code === 'auth/popup-blocked') throw new Error('O navegador bloqueou a janela do Google. Permita pop-ups para este site ou entre com e-mail e senha.');
+        throw new Error(erroAuth(err) + ` (${err.code || 'erro'})`);
       }
     },
+    erroLogin: () => erroLogin,
     async entrarEmail(email, senha) {
       try { await U.signInWithEmailAndPassword(auth, email, senha); }
       catch (err) { throw new Error(erroAuth(err)); }
@@ -94,9 +96,14 @@ const ERROS_AUTH = {
   'auth/weak-password': 'A senha precisa ter pelo menos 6 caracteres.',
   'auth/too-many-requests': 'Muitas tentativas. Espere alguns minutos.',
   'auth/network-request-failed': 'Sem internet. Tente de novo.',
-  'auth/missing-password': 'Digite a senha.'
+  'auth/missing-password': 'Digite a senha.',
+  'auth/unauthorized-domain': 'Este endereço não está autorizado no Firebase (Authentication → Configurações → Domínios autorizados).',
+  'auth/api-key-not-valid.-please-pass-a-valid-api-key.': 'A apiKey do config.js está errada.',
+  'auth/invalid-api-key': 'A apiKey do config.js está errada.',
+  'auth/operation-not-allowed': 'Este jeito de entrar não está ativado no Firebase (Authentication → Método de login).',
+  'auth/internal-error': 'Erro no login. Tente com e-mail e senha.'
 };
-const erroAuth = (err) => ERROS_AUTH[err?.code] || 'Não deu para entrar. Tente de novo.';
+const erroAuth = (err) => ERROS_AUTH[err?.code] || `Não deu para entrar (${err?.code || err?.message || 'erro'}).`;
 
 /* ---------------- Demonstração ---------------- */
 async function motorDemo() {
@@ -144,6 +151,7 @@ async function motorDemo() {
       if (!/^\S+@\S+\.\S+$/.test(email)) throw new Error('E-mail inválido.');
     },
     async sair() { usuario = null; cbsUser.forEach((f) => f(null)); },
+    erroLogin: () => null,
     token: async () => 'demo',
     agora: () => Date.now(),
     get: async (p) => { const [c, id] = separa(p); const d = col(c).get(id); return d ? { id, ...clone(d) } : null; },

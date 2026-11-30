@@ -34,7 +34,9 @@ async function entrarNoTime() {
     location.hash = '/perfil';
     aviso(`Bem-vindo à Família Centenário! Entrou como ${PAPEIS[c.papel].toLowerCase()}.`);
   } catch (err) {
-    ent.erro = err.message || 'Não deu para entrar. Tente de novo.';
+    ent.erro = err?.code === 'permission-denied'
+      ? 'O banco recusou o acesso: as regras do Firestore não foram publicadas (Firestore → Regras → Publicar).'
+      : (err.message || 'Não deu para entrar. Tente de novo.');
     ent.etapa = 1;
   }
   ent.ocupado = false; atualizar();
@@ -44,6 +46,7 @@ export function entrada() {
   // Já entrou na conta, mas ainda não é do elenco: usa o código guardado.
   if (S.user && !S.eu && ent.codigo && !ent.tentou && !ent.ocupado) { ent.tentou = true; queueMicrotask(entrarNoTime); }
   const logado = !!S.user;
+  if (!ent.erro && db.erroLogin?.()) ent.erro = db.erroLogin();
   const erro = ent.erro ? `<p role="alert" style="margin:0;color:var(--der-ink);font-size:14px">${e(ent.erro)}</p>` : '';
   const ok = ent.ok ? `<p role="status" style="margin:0;color:var(--verde);font-size:14px">${e(ent.ok)}</p>` : '';
   const link = (attr, txt, cor = 'var(--mute)') => `<button type="button" class="btn bloco" style="background:none;color:${cor};min-height:44px" ${attr}>${txt}</button>`;
@@ -107,7 +110,7 @@ export function entrada() {
         } catch (err) { ent.ocupado = false; mudar({ erro: err.message }); }
       };
       f.onsubmit = (ev) => { ev.preventDefault(); if (q('[data-continuar]')) continuar(); else if (q('[data-email-ok]')) entrarEmail(); };
-      em('[data-google]', async () => { try { await db.entrar(); } catch { mudar({ erro: 'Login com Google cancelado ou bloqueado.' }); } });
+      em('[data-google]', async () => { try { await db.entrar(); } catch (err) { mudar({ erro: err.message || 'Login com Google cancelado ou bloqueado.' }); } });
       em('[data-ir-email]', () => mudar({ etapa: 'email', modo: ent.codigo ? 'criar' : 'entrar' }));
       em('[data-ir-metodo]', () => mudar({ etapa: 'metodo' }));
       em('[data-voltar]', () => mudar({ etapa: 1 }));
