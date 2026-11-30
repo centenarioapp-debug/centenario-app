@@ -11,7 +11,7 @@ export const FIREBASE = {
   appId: "1:776670780501:web:3f8b4c11377cd1bd3048dc"
 };
 
-export const APPS_SCRIPT_URL = '';
+export const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzt7k9u3bW_1xBARLxwE-3DPxIbfkOuFffnKOAFcFXxOhM0fgybtZ98VnI79CUiNtRATg/exec';
 
 // Versão do SDK do Firebase carregada do CDN oficial (gstatic.com).
 export const FIREBASE_SDK = '13.2.0';
