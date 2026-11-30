@@ -1,10 +1,13 @@
 // Fotos e vídeos: compressão no celular, envio em partes para o Drive (via Apps Script) e endereços para exibir.
-import { APPS_SCRIPT_URL, LIMITES } from './config.js';
-import { db, modoDemo } from './store.js';
+import { APPS_SCRIPT_URL, LIMITES } from './config.js?v=11';
+import { db, modoDemo } from './store.js?v=11';
 
 /* ---------- Endereços ---------- */
 const ehDemo = (id) => String(id).startsWith('demo:');
-export const miniatura = (m, lado = 600) => ehDemo(m.driveId) ? m.driveId.slice(5) : `https://drive.google.com/thumbnail?id=${encodeURIComponent(m.driveId)}&sz=w${lado}`;
+// lh3.googleusercontent.com entrega a imagem de arquivos "qualquer pessoa com o link" sem depender de cookies
+// (o drive.google.com/thumbnail falha no Safari do iPhone). O outro fica como reserva.
+export const miniatura = (m, lado = 600) => ehDemo(m.driveId) ? m.driveId.slice(5) : `https://lh3.googleusercontent.com/d/${encodeURIComponent(m.driveId)}=w${lado}`;
+export const miniaturaReserva = (m, lado = 600) => ehDemo(m.driveId) ? m.driveId.slice(5) : `https://drive.google.com/thumbnail?id=${encodeURIComponent(m.driveId)}&sz=w${lado}`;
 export const imagemGrande = (m) => miniatura(m, 1600);
 export const videoEmbutido = (m) => ehDemo(m.driveId) ? m.driveId.slice(5) : `https://drive.google.com/file/d/${encodeURIComponent(m.driveId)}/preview`;
 export const linkBaixar = (m) => ehDemo(m.driveId) ? m.driveId.slice(5) : `https://drive.google.com/uc?export=download&id=${encodeURIComponent(m.driveId)}`;

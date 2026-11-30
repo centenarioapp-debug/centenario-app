@@ -1,10 +1,10 @@
 // Telas do técnico e da diretoria: marcar jogo, lançar resultado, montar escalação, convites e elenco.
-import { db } from './store.js';
-import { S, atualizar, ir, membro, nome, jogo, jogadores, contagem } from './state.js';
-import { e, ic, camisa, dataCurta, dataLonga, paraInput, titulo, plural, aviso, POSICOES, PAPEIS } from './util.js';
-import { ESQUEMAS, gramado } from './views-time.js';
-import { naoEncontrado, abrirCard } from './views-main.js';
-import { linkWhatsApp } from './share.js';
+import { db } from './store.js?v=11';
+import { S, atualizar, ir, membro, nome, jogo, jogadores, contagem } from './state.js?v=11';
+import { e, ic, camisa, dataCurta, dataLonga, paraInput, titulo, plural, aviso, POSICOES, PAPEIS } from './util.js?v=11';
+import { ESQUEMAS, gramado } from './views-time.js?v=11';
+import { naoEncontrado, abrirCard } from './views-main.js?v=11';
+import { linkWhatsApp } from './share.js?v=11';
 
 const voltar = (href, txt) => `<a class="voltar" href="#${href}">${ic.voltar()}${e(txt)}</a>`;
 const TIPOS = ['Amistoso', 'Campeonato', 'Copa do bairro', 'Festival', 'Treino'];

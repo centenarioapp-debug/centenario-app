@@ -1,9 +1,9 @@
 // Telas: galeria por jogo, envio com compressão e visualizador.
-import { db } from './store.js';
-import { S, atualizar, ir, souAdmin, nome, jogo, encerrados, proximos } from './state.js';
-import { e, ic, dataCurta, titulo, tamanho, plural, aviso } from './util.js';
-import { miniatura, imagemGrande, videoEmbutido, linkBaixar, ehVideoDemo, preparar, enviar, apagarNoDrive } from './media.js';
-import { linkWhatsApp } from './share.js';
+import { db } from './store.js?v=11';
+import { S, atualizar, ir, souAdmin, nome, jogo, encerrados, proximos } from './state.js?v=11';
+import { e, ic, dataCurta, titulo, tamanho, plural, aviso } from './util.js?v=11';
+import { miniatura, imagemGrande, videoEmbutido, linkBaixar, ehVideoDemo, preparar, enviar, apagarNoDrive } from './media.js?v=11';
+import { linkWhatsApp } from './share.js?v=11';
 
 /* ---------- Envio ---------- */
 const up = { aberto: false, jogoId: '', legenda: '', itens: [], rodando: false };

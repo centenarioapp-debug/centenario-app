@@ -1,7 +1,7 @@
 // Camada de dados. Dois motores com a mesma interface:
 //  - Firebase (Auth + Firestore), quando config.js tem a configuração;
 //  - Demonstração em memória, para ver e testar o app sem configurar nada.
-import { FIREBASE, FIREBASE_SDK } from './config.js';
+import { FIREBASE, FIREBASE_SDK } from './config.js?v=11';
 
 export const modoDemo = !FIREBASE || !FIREBASE.apiKey;
 
@@ -22,12 +22,8 @@ async function motorFirebase() {
   ]);
   const app = A.initializeApp(FIREBASE);
   const auth = U.getAuth(app);
-  let fs;
-  try {
-    fs = F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) });
-  } catch {
-    fs = F.getFirestore(app);
-  }
+  // Cache em memória: o cache persistente (IndexedDB) às vezes trava no iPhone e o app fica em "Carregando".
+  const fs = F.getFirestore(app);
   const ref = (p) => F.doc(fs, p);
   const comId = (s) => (s.exists() ? { id: s.id, ...s.data() } : null);
   const consulta = (p, o = {}) => {
@@ -107,7 +103,7 @@ const erroAuth = (err) => ERROS_AUTH[err?.code] || `Não deu para entrar (${err?
 
 /* ---------------- Demonstração ---------------- */
 async function motorDemo() {
-  const { semente, USUARIO_DEMO } = await import('./demo-data.js');
+  const { semente, USUARIO_DEMO } = await import('./demo-data.js?v=11');
   const dados = new Map(); // caminho da coleção -> Map(id -> doc)
   const ouvintes = new Set();
   const col = (p) => { if (!dados.has(p)) dados.set(p, new Map()); return dados.get(p); };

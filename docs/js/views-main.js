@@ -1,13 +1,13 @@
 // Telas: entrada, início (jogador e técnico), jogos, detalhe do jogo, craque do jogo e ranking.
-import { db } from './store.js';
+import { db } from './store.js?v=11';
 import {
   S, atualizar, ir, souAdmin, membro, nome, jogo, jogadores, proximos, encerrados, proximoJogo, ultimoJogo,
   contagem, minhaResposta, midiasDoJogo, votacaoAberta, possoVotar, estatisticas, campanha
-} from './state.js';
-import { e, ic, escudo, camisa, dataLonga, dataCurta, hora, dia, mes, diaSemanaC, emQuanto, prazo, hojeTexto, resultado, titulo, plural, aviso, PAPEIS } from './util.js';
-import { miniatura } from './media.js';
-import { APPS_SCRIPT_URL } from './config.js';
-import { cardJogo, compartilharImagem, baixarImagem, linkWhatsApp } from './share.js';
+} from './state.js?v=11';
+import { e, ic, escudo, camisa, dataLonga, dataCurta, hora, dia, mes, diaSemanaC, emQuanto, prazo, hojeTexto, resultado, titulo, plural, aviso, PAPEIS } from './util.js?v=11';
+import { miniatura } from './media.js?v=11';
+import { APPS_SCRIPT_URL } from './config.js?v=11';
+import { cardJogo, compartilharImagem, baixarImagem, linkWhatsApp } from './share.js?v=11';
 
 const voltar = (href, txt) => `<a class="voltar" href="#${href}">${ic.voltar()}${e(txt)}</a>`;
 const urlApp = () => location.origin + location.pathname;

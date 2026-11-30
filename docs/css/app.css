@@ -255,3 +255,14 @@ input[type=datetime-local]{min-width:0;width:100%}
   .folha{max-width:600px}
 }
 .lin-membro .quem{min-width:120px}
+
+/* iPhone em tela cheia: o fundo atrás do relógio/bateria e do "puxar para baixo" fica verde,
+   em vez do cinza-claro que aparecia esmaecido no topo. O conteúdo continua claro. */
+html,body{background:#0f4f28}
+#app{background:var(--bg);min-height:100dvh}
+.topo{position:relative}
+.topo::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:200px;background:var(--verde2);pointer-events:none}
+.faixa-demo{position:relative;z-index:2}
+
+/* Visualizador cobre a tela inteira no iPhone (inclusive a área da barrinha) */
+.vis{bottom:auto;height:100lvh;min-height:100dvh}

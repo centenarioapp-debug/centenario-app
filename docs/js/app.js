@@ -1,11 +1,11 @@
 // Ponto de entrada: login, assinaturas em tempo real, rotas e menu.
-import { iniciar, db, modoDemo } from './store.js';
-import { S, definirRender, atualizar, ir, souAdmin, proximos } from './state.js';
-import { e, ic, aviso } from './util.js';
-import * as M from './views-main.js';
-import * as G from './views-media.js';
-import * as T from './views-time.js';
-import * as A from './views-admin.js';
+import { iniciar, db, modoDemo } from './store.js?v=11';
+import { S, definirRender, atualizar, ir, souAdmin, proximos } from './state.js?v=11';
+import { e, ic, aviso } from './util.js?v=11';
+import * as M from './views-main.js?v=11';
+import * as G from './views-media.js?v=11';
+import * as T from './views-time.js?v=11';
+import * as A from './views-admin.js?v=11';
 
 const raiz = document.getElementById('app');
 
@@ -45,7 +45,7 @@ const menu = (ativo) => `<nav class="menu" aria-label="Menu">${MENU.map(([k, hre
 
 const faixaDemo = () => modoDemo ? `<div class="faixa-demo"><span>Modo demonstração · nada é salvo</span>${S.eu ? `<button type="button" data-demo-papel>Ver como ${souAdmin() ? 'jogador' : 'técnico'}</button>` : ''}</div>` : '';
 
-let rotaAtual = null, telaAtual = null;
+let rotaAtual = null, telaAtual = null, esperaDesde = 0;
 
 function render() {
   const foco = document.activeElement;
@@ -55,7 +55,18 @@ function render() {
   if (S.erro) { raiz.innerHTML = `<div class="tela sem-nav"><div class="conteudo"><div class="vazio"><b>Algo deu errado</b>${e(S.erro)}</div></div></div>`; return; }
   if (S.user === undefined) return; // ainda verificando login
   if (!S.user || !S.eu) { telaAtual = M.entrada(); pinta(telaAtual, null); return; }
-  if (!S.pronto.membros || !S.pronto.jogos) { raiz.innerHTML = '<div class="splash"><div class="splash-escudo"></div><p>Carregando o time…</p></div>'; return; }
+  if (!S.pronto.membros || !S.pronto.jogos) {
+    if (!esperaDesde) { esperaDesde = Date.now(); setTimeout(atualizar, 9000); }
+    const demorou = Date.now() - esperaDesde > 8000 || S.erroDados;
+    raiz.innerHTML = `<div class="splash"><div class="splash-escudo"></div><p>Carregando o time…</p>
+      ${demorou ? `<p style="max-width:300px;text-align:center;font-size:14px;opacity:.85;margin:0 20px">${S.erroDados ? 'Erro: ' + e(S.erroDados) : 'Está demorando mais que o normal. Confira a internet.'}</p>
+      <button type="button" class="btn claro" data-recarregar style="margin-top:6px">Tentar de novo</button>
+      <button type="button" class="btn" style="background:none;color:#fff;min-height:40px;font-weight:500" data-sair-splash>Sair da conta</button>` : ''}</div>`;
+    const rec = raiz.querySelector('[data-recarregar]'); if (rec) rec.onclick = () => location.reload();
+    const sai = raiz.querySelector('[data-sair-splash]'); if (sai) sai.onclick = () => db.sair();
+    return;
+  }
+  esperaDesde = 0;
 
   const caminho = location.hash.replace(/^#/, '') || '/inicio';
   for (const [re, fn, aba, soAdmin] of ROTAS) {
@@ -106,7 +117,11 @@ addEventListener('hashchange', () => S.eu && assinarPresencas());
 
 function assinarTudo() {
   if (desligar.length) return;
-  const falha = (err) => { console.error(err); aviso('Sem conexão com o banco. Tentando de novo…'); };
+  const falha = (err) => {
+    console.error(err);
+    S.erroDados = err?.code === 'permission-denied' ? 'o banco recusou o acesso (regras do Firestore ou conta fora do elenco)' : (err?.code || err?.message || 'sem conexão com o banco');
+    aviso('Sem conexão com o banco.'); atualizar();
+  };
   desligar.push(db.watchCol('membros', {}, (docs) => {
     S.membros = new Map(docs.map((d) => [d.id, d])); S.pronto.membros = true; atualizar();
   }, falha));
@@ -125,7 +140,25 @@ function desligarTudo() {
   S.pronto = { membros: false, jogos: false, midias: false };
 }
 
+/* ---------- Imagens do Drive: tenta o endereço reserva e, se ainda falhar, avisa que está processando ---------- */
+document.addEventListener('error', (ev) => {
+  const img = ev.target;
+  if (!(img instanceof HTMLImageElement)) return;
+  const m = img.src.match(/lh3\.googleusercontent\.com\/d\/([^=?/]+)=w(\d+)/);
+  if (m && !img.dataset.tentou) { img.dataset.tentou = '1'; img.src = `https://drive.google.com/thumbnail?id=${m[1]}&sz=w${m[2]}`; return; }
+  if (/drive\.google\.com\/thumbnail/.test(img.src) && !img.dataset.falhou) {
+    img.dataset.falhou = '1';
+    const aviso = document.createElement('span');
+    aviso.textContent = 'O Drive ainda está preparando esta imagem. Abra de novo em 1 minuto.';
+    aviso.style.cssText = 'display:flex;align-items:center;justify-content:center;text-align:center;padding:12px;font-size:13px;color:#cfe6d6;background:#173521;width:100%;height:100%;min-height:90px;border-radius:12px';
+    img.replaceWith(aviso);
+  }
+}, true);
+
 /* ---------- Início ---------- */
+// Qualquer erro inesperado aparece na tela (em vez de travar no "Carregando").
+addEventListener('error', (ev) => { if (!S.pronto.jogos) { S.erroDados = ev.message || 'erro no app'; atualizar(); } });
+addEventListener('unhandledrejection', (ev) => { if (!S.pronto.jogos) { S.erroDados = ev.reason?.code || ev.reason?.message || 'erro no app'; atualizar(); } });
 S.user = undefined;
 (async () => {
   try {
