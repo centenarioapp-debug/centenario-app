@@ -1,9 +1,9 @@
 // Telas: galeria por jogo, envio com compressão e visualizador.
-import { db } from './store.js?v=11';
-import { S, atualizar, ir, souAdmin, nome, jogo, encerrados, proximos } from './state.js?v=11';
-import { e, ic, dataCurta, titulo, tamanho, plural, aviso } from './util.js?v=11';
-import { miniatura, imagemGrande, videoEmbutido, linkBaixar, ehVideoDemo, preparar, enviar, apagarNoDrive } from './media.js?v=11';
-import { linkWhatsApp } from './share.js?v=11';
+import { db } from './store.js?v=12';
+import { S, atualizar, ir, souAdmin, nome, jogo, encerrados, proximos } from './state.js?v=12';
+import { e, ic, dataCurta, titulo, tamanho, plural, aviso } from './util.js?v=12';
+import { miniatura, imagemGrande, videoEmbutido, ehVideoDemo, preparar, enviar, apagarNoDrive, obterArquivo, compartilharArquivo } from './media.js?v=12';
+import { linkWhatsApp } from './share.js?v=12';
 
 /* ---------- Envio ---------- */
 const up = { aberto: false, jogoId: '', legenda: '', itens: [], rodando: false };
@@ -160,7 +160,6 @@ export function visualizador(id) {
     ? (ehVideoDemo(m) ? `<video src="${e(videoEmbutido(m))}" controls playsinline style="max-width:100%;max-height:100%"></video>` : `<iframe src="${e(videoEmbutido(m))}" allow="autoplay; fullscreen" allowfullscreen title="${e(m.legenda || 'Vídeo do time')}"></iframe>`)
     : `<img src="${e(imagemGrande(m))}" alt="${e(m.legenda || 'Foto do time')}">`;
   const voltarPara = m.jogoId ? `#/galeria/${e(m.jogoId)}` : '#/galeria';
-  const linkVer = ehVideoDemo(m) ? location.href : `https://drive.google.com/file/d/${encodeURIComponent(m.driveId)}/view`;
   return {
     html: `<div class="vis">
       <header style="display:flex;align-items:center;justify-content:space-between;padding:calc(12px + var(--safe-t)) 12px 8px">
@@ -171,8 +170,8 @@ export function visualizador(id) {
       <div style="padding:12px 18px 4px"><b style="font-size:16px">${e(m.legenda || (m.tipo === 'video' ? 'Vídeo' : 'Foto'))}</b>
         <p style="margin:2px 0 0;font-size:13px;opacity:.75">${e(j ? titulo(j) : 'Treinos e resenhas')} · enviada por ${e(nome(m.autor))} · ${tamanho(m.tam || 0)}</p></div>
       <div class="acoes">
-        <a class="btn" href="${e(linkBaixar(m))}" target="_blank" rel="noopener" ${ehVideoDemo(m) ? 'download' : ''}>${ic.baixar()}Baixar</a>
-        <a class="btn" href="${linkWhatsApp(`${m.legenda || 'Olha essa do Centenário'} ${linkVer}`)}" target="_blank" rel="noopener">${ic.zap()}WhatsApp</a>
+        <button class="btn" data-pegar="salvar">${ic.baixar()}<span>Salvar</span></button>
+        <button class="btn" data-pegar="enviar">${ic.zap()}<span>WhatsApp</span></button>
         ${podeApagar ? `<button class="btn perigo" data-apagar>${ic.lixo()}Apagar</button>` : `<span></span>`}
       </div>
       ${confirmarApagar ? `<div class="veu" data-veu><div class="folha" role="alertdialog" aria-labelledby="tApagar"><h2 id="tApagar" style="color:var(--ink)">Apagar esta mídia?</h2>
@@ -180,6 +179,16 @@ export function visualizador(id) {
         <div class="trio"><button class="btn sec" data-nao>Cancelar</button><button class="btn" data-sim>Apagar</button></div></div></div>` : ''}
     </div>`,
     ligar(r) {
+      r.querySelectorAll('[data-pegar]').forEach((bt) => (bt.onclick = async () => {
+        const rot = bt.querySelector('span'); const antes = rot.textContent;
+        bt.disabled = true; rot.textContent = 'Preparando…';
+        try {
+          const f = await obterArquivo(m);
+          const res = await compartilharArquivo(f, bt.dataset.pegar === 'enviar' ? `${m.legenda || 'Família Centenário'} ⚽` : undefined);
+          if (res === 'baixado') aviso(m.tipo === 'video' ? 'Vídeo baixado.' : 'Foto baixada.');
+        } catch (err) { aviso(err.message || 'Não deu para baixar agora.'); }
+        bt.disabled = false; rot.textContent = antes;
+      }));
       const a = r.querySelector('[data-apagar]'); if (a) a.onclick = () => { confirmarApagar = true; atualizar(); };
       const n = r.querySelector('[data-nao]'); if (n) n.onclick = () => { confirmarApagar = false; atualizar(); };
       const s = r.querySelector('[data-sim]');

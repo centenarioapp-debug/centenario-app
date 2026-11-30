@@ -1,11 +1,11 @@
 // Ponto de entrada: login, assinaturas em tempo real, rotas e menu.
-import { iniciar, db, modoDemo } from './store.js?v=11';
-import { S, definirRender, atualizar, ir, souAdmin, proximos } from './state.js?v=11';
-import { e, ic, aviso } from './util.js?v=11';
-import * as M from './views-main.js?v=11';
-import * as G from './views-media.js?v=11';
-import * as T from './views-time.js?v=11';
-import * as A from './views-admin.js?v=11';
+import { iniciar, db, modoDemo } from './store.js?v=12';
+import { S, definirRender, atualizar, ir, souAdmin, proximos } from './state.js?v=12';
+import { e, ic, aviso } from './util.js?v=12';
+import * as M from './views-main.js?v=12';
+import * as G from './views-media.js?v=12';
+import * as T from './views-time.js?v=12';
+import * as A from './views-admin.js?v=12';
 
 const raiz = document.getElementById('app');
 

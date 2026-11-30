@@ -1,8 +1,8 @@
 // Telas: elenco, perfil e escalação.
-import { db } from './store.js?v=11';
-import { S, atualizar, ir, souAdmin, membro, nome, jogo, jogadores, proximos, encerrados, estatisticas } from './state.js?v=11';
-import { e, ic, camisa, dataLonga, dataCurta, titulo, plural, aviso, POSICOES, PAPEIS } from './util.js?v=11';
-import { naoEncontrado } from './views-main.js?v=11';
+import { db } from './store.js?v=12';
+import { S, atualizar, ir, souAdmin, membro, nome, jogo, jogadores, proximos, encerrados, estatisticas } from './state.js?v=12';
+import { e, ic, camisa, dataLonga, dataCurta, titulo, plural, aviso, POSICOES, PAPEIS } from './util.js?v=12';
+import { naoEncontrado } from './views-main.js?v=12';
 
 const voltar = (href, txt) => `<a class="voltar" href="#${href}">${ic.voltar()}${e(txt)}</a>`;
 

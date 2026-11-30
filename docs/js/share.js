@@ -1,6 +1,6 @@
 // Card de imagem para compartilhar no WhatsApp (resultado do jogo e craque).
 // Gerado no próprio celular: não precisa de servidor, então continua de graça.
-import { dataCurta } from './util.js?v=11';
+import { dataCurta } from './util.js?v=12';
 
 const VERDE = '#17703a', VERDE2 = '#0f4f28', VERM = '#c8202f', OURO = '#f2c230';
 const EXTERNO = new Path2D('M8 14 Q100 -8 192 14 L192 122 Q192 198 100 230 Q8 198 8 122Z');

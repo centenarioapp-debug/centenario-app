@@ -1,6 +1,6 @@
 // Fotos e vídeos: compressão no celular, envio em partes para o Drive (via Apps Script) e endereços para exibir.
-import { APPS_SCRIPT_URL, LIMITES } from './config.js?v=11';
-import { db, modoDemo } from './store.js?v=11';
+import { APPS_SCRIPT_URL, LIMITES } from './config.js?v=12';
+import { db, modoDemo } from './store.js?v=12';
 
 /* ---------- Endereços ---------- */
 const ehDemo = (id) => String(id).startsWith('demo:');
@@ -153,4 +153,48 @@ export async function apagarNoDrive(midiaId) {
   if (modoDemo) return;
   const token = await db.token();
   await chamar({ acao: 'apagar', token, midiaId });
+}
+
+/* ---------- Baixar o arquivo de verdade (para salvar ou mandar no WhatsApp) ---------- */
+const arquivos = new Map(); // midiaId -> File (não baixa duas vezes)
+
+function deBase64(b64, mime) {
+  const bin = atob(b64); const u = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  return new Blob([u], { type: mime });
+}
+
+export async function obterArquivo(m) {
+  if (arquivos.has(m.id)) return arquivos.get(m.id);
+  const ext = m.tipo === 'video' ? 'mp4' : 'jpg';
+  const nomeBase = `centenario-${(m.legenda || m.tipo).replace(/[^\w-]+/g, '_').slice(0, 30)}`;
+  let blob = null;
+  if (ehDemo(m.driveId)) blob = await (await fetch(m.driveId.slice(5))).blob();
+  // Foto: tenta direto do Google (rápido). Vídeo, ou se a foto falhar: pelo script do Drive.
+  if (!blob && m.tipo === 'foto') {
+    try { const r = await fetch(miniatura(m, 2400), { mode: 'cors' }); if (r.ok) blob = await r.blob(); } catch { /* segue */ }
+  }
+  if (!blob) {
+    const token = await db.token();
+    const j = await chamar({ acao: 'baixar', token, midiaId: m.id });
+    blob = deBase64(j.dados, j.mime);
+  }
+  const tipo = blob.type || (m.tipo === 'video' ? 'video/mp4' : 'image/jpeg');
+  const extReal = tipo.includes('webm') ? 'webm' : tipo.includes('png') ? 'png' : ext;
+  const f = new File([blob], `${nomeBase}.${extReal}`, { type: tipo });
+  arquivos.set(m.id, f);
+  return f;
+}
+
+/** Abre a lista do celular (Salvar imagem/vídeo, WhatsApp, Instagram…). Sem suporte: baixa o arquivo. */
+export async function compartilharArquivo(f, texto) {
+  if (navigator.canShare?.({ files: [f] })) {
+    try { await navigator.share({ files: [f], text: texto }); return 'ok'; }
+    catch (err) { if (err.name === 'AbortError') return 'cancelado'; }
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(f); a.download = f.name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  return 'baixado';
 }

@@ -1,6 +1,6 @@
 // Service worker: guarda a "casca" do app para abrir rápido e funcionar com sinal fraco.
 // Dados do Firebase e arquivos do Drive não passam por aqui.
-const VERSAO = 'centenario-v11';
+const VERSAO = 'centenario-v12';
 const CASCA = [
   './', './index.html', './css/app.css',
   './js/app.js', './js/state.js', './js/config.js', './js/store.js', './js/demo-data.js', './js/util.js',
