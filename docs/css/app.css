@@ -36,7 +36,7 @@ img{max-width:100%}
 .ola{display:flex;align-items:center;gap:12px}
 .ola .nome{font-size:20px;font-weight:700;margin:0}
 .ola .data{font-size:13px;opacity:.8;margin:0}
-.ola img.esc{width:40px;height:46px}
+.ola .esc-img{width:64px;height:62px;object-fit:contain;flex:none;margin:-6px 0 -6px -6px;filter:drop-shadow(0 4px 8px rgba(0,0,0,.35))}
 .icone-btn{width:44px;height:44px;border-radius:12px;border:0;background:rgba(255,255,255,.14);color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;text-decoration:none}
 
 /* Cards */
@@ -216,3 +216,42 @@ img{max-width:100%}
 .codigo{font-size:20px !important;font-weight:700 !important;letter-spacing:2px;text-transform:uppercase}
 
 @media (prefers-reduced-motion:reduce){*{transition:none !important}}
+
+/* ---------- Ajustes para telas pequenas e grandes (nada cortado) ---------- */
+.confronto{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px;align-items:center}
+.confronto .time{font-size:clamp(13px,4.6vw,20px);overflow-wrap:break-word}
+.placar{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center}
+.placar .t{width:auto;font-size:clamp(12px,4.2vw,19px);overflow-wrap:break-word}
+.placar .gols{font-size:clamp(30px,10vw,42px);padding:4px clamp(8px,3vw,14px)}
+.kpi b{font-size:clamp(20px,6.6vw,28px);white-space:nowrap}
+.kpis-topo b{font-size:clamp(18px,5.6vw,22px)}
+.trio .btn{padding:0 8px;white-space:nowrap;font-size:clamp(13px,3.9vw,15px)}
+.btn{max-width:100%;text-align:center}
+.topo h1{overflow-wrap:anywhere}
+.ola .nome{overflow-wrap:break-word}
+.card-topo{flex-wrap:wrap}
+.album-cab{flex-wrap:wrap}
+.linha-jogo .meio b{overflow-wrap:anywhere}
+.etq{overflow-wrap:anywhere}
+.lin-membro{flex-wrap:wrap}
+.lin-membro .ctrl{display:flex;gap:8px;align-items:center;margin-left:auto}
+.gol-grid{display:grid;grid-template-columns:64px minmax(0,1fr) 44px;gap:8px;margin-top:10px;align-items:end}
+.gol-grid .assist{grid-column:2/4}
+select{max-width:100%}
+input[type=datetime-local]{min-width:0;width:100%}
+@media (max-width:380px){
+  .lado{grid-template-columns:minmax(0,1fr)}
+  .conteudo{padding:12px 12px}
+  .topo{padding-left:14px;padding-right:14px}
+  .kpis{gap:8px}.kpi{padding:10px}
+  .pill.ouro{font-size:11px;padding:2px 8px}
+  .ola .esc-img{width:52px;height:50px}
+  .menu a{font-size:10px}
+  .tabela{padding:0 10px}
+  .tabela .n{width:34px}
+}
+@media (min-width:700px){
+  #app,.menu,.vis{max-width:600px}
+  .folha{max-width:600px}
+}
+.lin-membro .quem{min-width:120px}

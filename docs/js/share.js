@@ -15,6 +15,13 @@ function escudo(ctx, x, y, escala) {
   ctx.restore(); ctx.restore();
 }
 
+let escudoImg = null;
+async function carregarEscudo() {
+  if (escudoImg) return escudoImg;
+  try { const i = new Image(); i.src = 'img/escudo.png'; await i.decode(); escudoImg = i; } catch { escudoImg = null; }
+  return escudoImg;
+}
+
 function texto(ctx, t, x, y, { tam = 40, cor = '#fff', peso = 600, fonte = 'Oswald', alinhar = 'center', max } = {}) {
   ctx.font = `${peso} ${tam}px ${fonte}, Impact, sans-serif`;
   ctx.fillStyle = cor; ctx.textAlign = alinhar; ctx.textBaseline = 'alphabetic';
@@ -41,7 +48,9 @@ export async function cardJogo(j, { nomeDe, craque, formato = 'post' } = {}) {
   if (formato === 'story') texto(ctx, 'FIM DE JOGO', W / 2, y0 + 10, { tam: 46, cor: OURO });
 
   const Y = (v) => y0 + v + (formato === 'story' ? 40 : 0);
-  escudo(ctx, W / 2 - 110, Y(80), 1.1);
+  const ag = await carregarEscudo();
+  if (ag) { const h = 300, w = h * ag.width / ag.height; ctx.drawImage(ag, W / 2 - w / 2, Y(60), w, h); }
+  else escudo(ctx, W / 2 - 110, Y(80), 1.1);
   texto(ctx, (j.tipo || 'Jogo').toUpperCase() + ' · ' + dataCurta(j.data), W / 2, Y(420), { tam: 36, cor: '#cfe6d6', peso: 700, fonte: '"DM Sans"' });
 
   const nos = 'CENTENÁRIO', eles = (j.adversario || 'ADVERSÁRIO').toUpperCase();

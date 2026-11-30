@@ -6,6 +6,7 @@ import {
 } from './state.js';
 import { e, ic, escudo, camisa, dataLonga, dataCurta, hora, dia, mes, diaSemanaC, emQuanto, prazo, hojeTexto, resultado, titulo, plural, aviso, PAPEIS } from './util.js';
 import { miniatura } from './media.js';
+import { APPS_SCRIPT_URL } from './config.js';
 import { cardJogo, compartilharImagem, baixarImagem, linkWhatsApp } from './share.js';
 
 const voltar = (href, txt) => `<a class="voltar" href="#${href}">${ic.voltar()}${e(txt)}</a>`;
@@ -192,8 +193,8 @@ function cardCraque(j) {
 }
 
 function topoInicio(extra = '') {
-  return `<header class="topo grande"><div class="ola">${escudo(40)}<div style="flex:1"><p class="data">${hojeTexto()}</p>
-    <p class="nome">Olá, ${e((S.eu.nome || '').split(' ')[0] || 'craque')}</p></div>${extra}
+  return `<header class="topo grande"><div class="ola"><img class="esc-img" src="img/escudo.png" alt="Escudo do Centenário F.C." width="64" height="62"><div style="flex:1;min-width:0"><p class="data">${hojeTexto()}</p>
+    <p class="nome">Olá, ${e((S.eu.nome || '').split(' ')[0] || 'craque')}</p>${extra ? `<div style="margin-top:4px">${extra}</div>` : ''}</div>
     <a class="icone-btn" href="#/perfil" aria-label="Meu perfil">${ic.time(22)}</a></div></header>`;
 }
 
@@ -204,6 +205,10 @@ export function inicio() {
     html: `<div class="tela">${topoInicio()}<main class="conteudo">
       ${j ? cardProximo(j) + kpisPresenca(j) : `<div class="card elevado"><h2>Sem jogo marcado</h2><p class="mute" style="margin:6px 0 0">Quando o técnico marcar o próximo jogo, ele aparece aqui para você confirmar presença.</p></div>`}
       ${u ? cardCraque(u) : ''}
+      ${blocoTime()}
+      ${blocoDestaques()}
+      ${blocoGaleria()}
+      ${rodapeMarca()}
     </main></div>`,
     ligar: ligarPresenca
   };
@@ -239,12 +244,70 @@ export function inicioTecnico() {
         ${atalho('#/admin/convites', ic.convite(24), 'Convites e elenco')}
       </section>
       ${semPlacar.map((x) => `<a class="card" href="#/admin/resultado/${e(x.id)}" style="display:flex;gap:12px;align-items:center;text-decoration:none;color:var(--ink)"><span class="pill esp">Pendente</span><span style="flex:1;font-size:14px">Lançar placar de ${e(titulo(x))} · ${dataCurta(x.data)}</span></a>`).join('')}
+      ${blocoPrimeirosPassos()}
       ${j ? `<div class="card"><p style="margin:0 0 8px;font-weight:700">Você vai neste jogo?</p>${botoesPresenca(j)}</div>` : ''}
       ${u ? cardCraque(u) : ''}
+      ${blocoTime()}
+      ${blocoDestaques()}
+      ${blocoGaleria()}
+      ${rodapeMarca()}
     </main></div>`,
     ligar: ligarPresenca
   };
 }
+
+/* ---------- Blocos do Início (preenchem a tela com o que o time tem) ---------- */
+function blocoTime() {
+  const cp = campanha();
+  const n = jogadores().length;
+  return `<section aria-label="O time" class="kpis">
+    <a class="kpi" href="#/elenco" style="text-decoration:none;color:inherit"><span>Elenco</span><b style="color:var(--verde2)">${n}</b><small>${n === 1 ? 'jogador' : 'jogadores'}</small></a>
+    <a class="kpi" href="#/jogos" style="text-decoration:none;color:inherit"><span>Temporada</span><b style="color:var(--verde2)">${cp.v}-${cp.e}-${cp.d}</b><small>V · E · D</small></a>
+    <a class="kpi" href="#/galeria" style="text-decoration:none;color:inherit"><span>Galeria</span><b style="color:var(--verde2)">${S.midias.length}</b><small>fotos e vídeos</small></a>
+  </section>`;
+}
+
+function blocoGaleria() {
+  const ms = S.midias.slice(0, 6);
+  if (!ms.length) {
+    return `<a class="card destaque-craque" href="#/galeria" style="color:var(--ink)"><div class="trofeu" style="background:var(--verde-claro);color:var(--verde2)">${ic.foto(24)}</div>
+      <div style="flex:1"><b>Galeria do time</b><div class="mute peq">Ainda vazia. Envie as fotos do último jogo.</div></div><span class="link-mini">Enviar</span></a>`;
+  }
+  return `<section><div class="album-cab"><h2 class="sec-titulo">Últimas da galeria</h2><a class="link-mini" href="#/galeria">Ver tudo</a></div>
+    <div class="grade">${ms.map((m) => `<a class="miniatura" href="#/midia/${e(m.id)}"><img loading="lazy" src="${e(miniatura(m, 400))}" alt="${e(m.legenda || 'Mídia do time')}">${m.tipo === 'video' ? '<span class="tag">▶ vídeo</span>' : ''}</a>`).join('')}</div></section>`;
+}
+
+function blocoDestaques() {
+  const st = [...estatisticas().entries()];
+  const craque = st.filter(([, s]) => s.craque).sort((a, b) => b[1].craque - a[1].craque)[0];
+  const art = st.filter(([, s]) => s.gols).sort((a, b) => b[1].gols - a[1].gols)[0];
+  if (!craque && !art) return '';
+  const item = (rot, id, val) => `<a href="#/perfil/${e(id)}" style="flex:1 1 150px;display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)">${camisa(membro(id))}<span><span class="mute" style="font-size:12px;display:block">${rot}</span><b>${e(nome(id))}</b> <span class="mute peq">${val}</span></span></a>`;
+  return `<section class="card"><div class="card-topo"><h2>Destaques da temporada</h2><a href="#/ranking">Ranking</a></div>
+    <div style="display:flex;gap:12px;margin-top:10px;flex-wrap:wrap">${craque ? item('Craque do jogo', craque[0], plural(craque[1].craque, 'vez', 'vezes')) : ''}${art ? item('Artilheiro', art[0], plural(art[1].gols, 'gol', 'gols')) : ''}</div></section>`;
+}
+
+function blocoPrimeirosPassos() {
+  const passos = [
+    [S.jogos.length > 0, 'Marcar o primeiro jogo', '#/admin/jogo/novo'],
+    [jogadores().length > 1, 'Mandar o código de jogador no grupo', '#/admin/convites'],
+    [!!APPS_SCRIPT_URL, 'Ligar a galeria no Drive do time', null],
+    [S.midias.length > 0, 'Enviar a primeira foto', '#/galeria']
+  ];
+  const feitos = passos.filter((p) => p[0]).length;
+  if (feitos === passos.length) return '';
+  return `<section class="card"><div class="card-topo"><h2>Primeiros passos</h2><span class="mute peq">${feitos} de ${passos.length}</span></div>
+    <div class="progresso" style="margin:10px 0 6px"><i style="width:${feitos / passos.length * 100}%"></i></div>
+    ${passos.map(([ok, txt, href]) => {
+      const marca = `<span aria-hidden="true" style="flex:none;width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;${ok ? 'background:var(--verde);color:#fff' : 'border:2px solid var(--line2)'}">${ok ? ic.check(16) : ''}</span>`;
+      const corpo = `${marca}<span style="flex:1;${ok ? 'color:var(--mute);text-decoration:line-through' : ''}">${txt}</span>${!ok && href ? '<span class="link-mini">Fazer</span>' : ''}`;
+      return !ok && href ? `<a href="${href}" style="display:flex;align-items:center;gap:10px;padding:8px 0;text-decoration:none;color:var(--ink)">${corpo}</a>` : `<div style="display:flex;align-items:center;gap:10px;padding:8px 0">${corpo}</div>`;
+    }).join('')}</section>`;
+}
+
+const rodapeMarca = () => `<footer style="margin-top:auto;padding:22px 0 8px;display:flex;flex-direction:column;align-items:center;gap:6px;opacity:.75">
+  <img src="img/escudo.png" alt="" width="72" height="70" style="filter:grayscale(.2)">
+  <span class="oswald" style="font-size:15px;color:var(--verde2)">FAMÍLIA CENTENÁRIO · DESDE 16/02/1964</span></footer>`;
 
 /* ================= Jogos ================= */
 let abaJogos = 'todos';

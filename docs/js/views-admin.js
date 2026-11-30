@@ -97,11 +97,11 @@ export function formResultado(id) {
         <label class="campo">${e(j.adversario)}<input name="eles" type="number" inputmode="numeric" min="0" max="99" value="${e(r.eles)}" style="font-size:24px;text-align:center"></label></div></section>
 
       <section class="card"><div class="card-topo"><h2>Gols</h2><span class="mute peq">${plural(r.gols.length, 'gol', 'gols')}</span></div>
-        ${r.gols.map((g, i) => `<div style="display:grid;grid-template-columns:64px minmax(0,1fr) 40px;gap:8px;margin-top:10px;align-items:end">
+        ${r.gols.map((g, i) => `<div class="gol-grid">
           <label class="campo">Min.<input type="number" inputmode="numeric" min="0" max="130" data-g="${i}" data-k="min" value="${e(g.min ?? '')}"></label>
           <label class="campo">Quem fez<select data-g="${i}" data-k="autor"><option value="" ${g.autor === '' ? 'selected' : ''}>— escolha —</option><option value="__adv" ${g.autor === null ? 'selected' : ''}>Gol do adversário</option>${elenco.map((m) => `<option value="${e(m.id)}" ${g.autor === m.id ? 'selected' : ''}>${e(m.numero ?? '')} ${e(m.nome)}</option>`).join('')}</select></label>
           <button type="button" class="icone-btn" style="background:var(--bg);color:var(--der-ink)" data-tirar="${i}" aria-label="Tirar gol">${ic.lixo(18)}</button>
-          ${g.autor ? `<label class="campo" style="grid-column:2/3">Assistência <small>(opcional)</small><select data-g="${i}" data-k="assist">${opcoes(g.assist || '', 'sem assistência')}</select></label>` : ''}
+          ${g.autor ? `<label class="campo assist">Assistência <small>(opcional)</small><select data-g="${i}" data-k="assist">${opcoes(g.assist || '', 'sem assistência')}</select></label>` : ''}
         </div>`).join('')}
         <div class="trio" style="margin-top:12px"><button type="button" class="btn sec peq" data-gol="nosso">${ic.mais(16)} Gol nosso</button><button type="button" class="btn sec peq" data-gol="adv">${ic.mais(16)} Gol deles</button></div>
         ${r.nos !== '' && +r.nos !== nGolsNossos ? `<p class="peq" style="margin:8px 0 0;color:var(--lar-ink)">O placar diz ${r.nos} gols nossos, mas há ${nGolsNossos} lançados.</p>` : ''}
@@ -260,10 +260,10 @@ export function membros() {
   const todos = [...S.membros.values()].sort((a, b) => (b.ativo !== false) - (a.ativo !== false) || (a.numero ?? 999) - (b.numero ?? 999));
   return {
     html: `<div class="tela sem-nav"><header class="topo">${voltar('/admin/convites', 'Convites')}<h1>Elenco e papéis</h1><p class="sub">${plural(todos.filter((m) => m.ativo !== false).length, 'membro ativo', 'membros ativos')}</p></header>
-      <main class="conteudo"><section class="tabela">${todos.map((m) => `<div class="lin" style="${m.ativo === false ? 'opacity:.55' : ''}">${camisa(m)}
+      <main class="conteudo"><section class="tabela">${todos.map((m) => `<div class="lin lin-membro" style="${m.ativo === false ? 'opacity:.55' : ''}">${camisa(m)}
         <span class="quem"><b>${e(m.nome)}${m.id === S.user.uid ? ' (você)' : ''}</b><span>${e(POSICOES[m.posicao] || '—')}${m.ativo === false ? ' · desativado' : ''}</span></span>
-        ${m.id === S.user.uid ? `<span class="pill ouro">${e(PAPEIS[m.papel])}</span>` : `<select data-papel="${e(m.id)}" aria-label="Papel de ${e(m.nome)}" style="min-height:40px;border-radius:10px;border:1.5px solid var(--line2);background:#fff;padding:0 6px">${Object.entries(PAPEIS).map(([k, v]) => `<option value="${k}" ${m.papel === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
-          <button class="btn peq ${m.ativo === false ? 'verde' : 'sec'}" data-ativo="${e(m.id)}" style="padding:0 10px">${m.ativo === false ? 'Reativar' : 'Tirar'}</button>`}
+        ${m.id === S.user.uid ? `<span class="pill ouro">${e(PAPEIS[m.papel])}</span>` : `<span class="ctrl"><select data-papel="${e(m.id)}" aria-label="Papel de ${e(m.nome)}" style="min-height:40px;border-radius:10px;border:1.5px solid var(--line2);background:#fff;padding:0 6px">${Object.entries(PAPEIS).map(([k, v]) => `<option value="${k}" ${m.papel === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
+          <button class="btn peq ${m.ativo === false ? 'verde' : 'sec'}" data-ativo="${e(m.id)}" style="padding:0 10px">${m.ativo === false ? 'Reativar' : 'Tirar'}</button></span>`}
       </div>`).join('')}</section>
       <p class="mute peq" style="margin:0">"Tirar" bloqueia o acesso sem apagar o histórico de jogos e gols.</p></main></div>`,
     ligar(r) {
